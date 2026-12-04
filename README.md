@@ -13,6 +13,40 @@
 - **实验数据训练**：导入真实实验标签，训练对应任务的活性预测头。
 - **计算验证**：提供独立留出组验证、基线比较、Spearman 相关性和 Top-1 regret 等评价指标。
 
+### 平台界面与运行结果
+
+**1. Platform Dashboard**
+
+项目主界面，展示 EnzymeTransformer V3 的整体功能布局。
+
+<p align="center">
+  <img src="assets/screenshots/dashboard-home.png"
+       alt="EnzymeTransformer V3 Main Dashboard"
+       width="900">
+</p>
+
+**2. Functional Interface**
+
+平台功能操作界面，展示蛋白质序列输入及相关分析功能。
+
+<p align="center">
+  <img src="assets/screenshots/dashboard-2.png"
+       alt="EnzymeTransformer V3 Functional Interface"
+       width="900">
+</p>
+
+**3. Model Output**
+
+模型运行结果展示，呈现序列分析及候选设计的输出结果。
+
+<p align="center">
+  <img src="assets/screenshots/output.png"
+       alt="EnzymeTransformer V3 Model Output"
+       width="900">
+</p>
+
+---
+
 ## 2. 技术组成
 
 | 模块 | 主要用途 |
