@@ -1,0 +1,31 @@
+EnzymeTransformer V3 Standalone Build & QA Report
+=================================================
+
+Package type: Standalone V3 release
+Runtime target: Windows 11 x64, Python 3.13
+Package contents: V3 source, web UI, CLI, tests, training/validation scripts and Chinese documentation.
+
+Standalone verification performed after clean extraction:
+- Python runtime: 3.13.5
+- PyTorch runtime: 2.10.0+cpu
+- Unit tests: 23 passed.
+- Python compileall: passed for enzyme_lab, web_v3.py, train_activity.py and validate_v3.py.
+- V3 CLI --help: passed; only the V3 design command is exposed.
+- CLI smoke test: generated 20 candidates from a 9-aa test sequence, wrote CSV and JSON summary.
+- V3 test suite covers multi-track registry, protected positions, bounded single/double mutation generation, 20,000-aa candidate generation, long-window coverage, score semantics, grouped split and web service APIs.
+- Missing ESM-2 dependency/weights path: explicit error; no random-weight or synthetic-score fallback.
+- ZIP content scan: no old web entry points, synthetic data folders, historical result folders, or previous model modules remain.
+
+Standalone cleanup:
+- Removed historical model/data modules, old web entry points, old calibration scripts, historical synthetic datasets/results and outdated interview notes.
+- Rewrote the CLI to expose only V3 design functionality.
+- Rewrote README and quick-start guide for a clean install into a new .venv.
+- All setup and launch scripts now use the V3-local .venv; none attempts to reuse a previous project environment.
+- Added root-level run_enzyme.bat: double-click launch, project-relative paths, dependency check, Chinese error guidance and persistent console on failure.
+- Daily launch does not reinstall or upgrade dependencies; it invokes .venv\\Scripts\\python.exe directly.
+
+Not verified / not claimed:
+- Real Hugging Face ESM-2 weights were not downloaded or run in this environment; real ESM-2 inference must be verified on the user's machine after loading weights.
+- No real enzyme experimental dataset was supplied. No real track-specific activity head has been trained.
+- No biological activity improvement, structure validation or wet-lab result is claimed.
+- Unit tests and mock-model tests verify software logic; they are not biological validation.

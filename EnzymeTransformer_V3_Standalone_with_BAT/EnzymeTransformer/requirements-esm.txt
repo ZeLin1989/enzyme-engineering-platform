@@ -1,0 +1,4 @@
+# Optional real pretrained protein language model scoring; install after base requirements.
+transformers>=4.45,<5
+safetensors>=0.4
+huggingface-hub>=0.25

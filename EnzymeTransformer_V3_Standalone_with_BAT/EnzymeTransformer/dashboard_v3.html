@@ -1,0 +1,119 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>EnzymeTransformer V3 · AI Enzyme Mutation Designer</title>
+<style>
+:root{color-scheme:light;--ink:#1c2c35;--muted:#647680;--line:#dce5e8;--teal:#176c5b;--pale:#edf5f2;--bg:#f4f7f7;--warn:#fff5df;--red:#9c3f39}
+*{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--ink);font:15px/1.6 system-ui,"Microsoft YaHei",sans-serif}
+header{background:#12343a;color:#fff;padding:32px 0}main,.wrap{max-width:1240px;margin:auto;padding:0 24px}h1{font-size:clamp(28px,4vw,42px);margin:0;letter-spacing:-.035em}header p{margin:4px 0 0;color:#c1d9d7}.version{font-size:12px;letter-spacing:.12em;color:#9ac7be}
+main{padding-top:22px;padding-bottom:48px}.grid{display:grid;grid-template-columns:minmax(320px, .95fr) minmax(420px,1.3fr);gap:18px}.card{background:#fff;border:1px solid var(--line);border-radius:14px;padding:20px;min-width:0}.wide{grid-column:1/-1}h2{font-size:19px;margin:0 0 13px}h3{font-size:15px;margin:0 0 8px}label{display:block;font-weight:650;margin:12px 0 5px}input,select,textarea{width:100%;border:1px solid #b8c8cd;border-radius:8px;padding:9px 10px;font:inherit;color:inherit;background:#fff}textarea{font:13px/1.5 ui-monospace,Consolas,monospace;resize:vertical}input[type=checkbox]{width:auto;margin-right:7px}button{border:0;border-radius:8px;background:var(--teal);color:#fff;padding:10px 16px;font:inherit;font-weight:700;cursor:pointer}button:disabled{opacity:.5;cursor:wait}.secondary{background:#e8f0ee;color:#22574e}.actions{display:flex;gap:9px;flex-wrap:wrap;margin-top:14px}.muted,small{color:var(--muted)}small{font-size:12px}.note{padding:11px 13px;background:var(--pale);border-left:4px solid #5a9787;border-radius:5px;margin:10px 0}.warning{background:var(--warn);border-left-color:#d09a38}.status{font-size:13px;padding:9px 11px;background:#f0f4f5;border-radius:8px;margin-top:12px;white-space:pre-wrap}.error{color:var(--red)}.checkrow{display:flex;gap:15px;flex-wrap:wrap;margin-top:10px}.checkrow label{font-weight:500;margin:4px 0}.two{display:grid;grid-template-columns:1fr 1fr;gap:12px}.metrics{display:grid;grid-template-columns:repeat(4,1fr);gap:8px;margin:10px 0}.metric{padding:10px;background:#f2f6f5;border-radius:8px}.metric b{display:block;font-size:20px}.metric small{font-size:11px}.tablewrap{overflow:auto;max-height:650px;border:1px solid var(--line);border-radius:9px}table{border-collapse:collapse;width:100%;font-size:13px}th,td{text-align:left;padding:9px 10px;border-bottom:1px solid var(--line);white-space:nowrap}th{position:sticky;top:0;background:#f4f7f7;z-index:1}.pill{display:inline-block;padding:2px 7px;border-radius:20px;background:#edf2f3;color:#3d5961;font-size:11px}.good{color:#176c5b;font-weight:650}.bad{color:#a34b3e}.warnings{padding-left:20px;margin:8px 0}.architecture{display:grid;grid-template-columns:repeat(5,1fr);gap:8px}.step{border:1px solid #d6e3e0;background:#f3f8f6;padding:12px;border-radius:9px}.step b{display:block;margin-bottom:3px}.arrow{color:#679187}.hidden{display:none}
+@media(max-width:900px){.grid{grid-template-columns:1fr}.wide{grid-column:auto}.architecture{grid-template-columns:1fr 1fr}.metrics{grid-template-columns:1fr 1fr}}@media(max-width:560px){.two,.architecture{grid-template-columns:1fr}main,.wrap{padding-left:14px;padding-right:14px}}
+</style>
+</head>
+<body>
+<header><div class="wrap"><div class="version">V3.0 · MULTI-TRACK PROTEIN ENGINEERING</div><h1>Enzyme Optimization</h1><p>多赛道酶工程 · 自动突变设计 · ESM-2 序列兼容性评分</p></div></header>
+<main>
+<div class="note warning"><b>科研边界：</b>ESM-2 评分衡量序列相对预训练模型的兼容性，不等于酶活性或实验成功率。只有导入真实实验标签并训练对应赛道活性头后，才会显示活性预测。</div>
+<div class="grid">
+<section class="card">
+<h2>01 · 设计任务</h2>
+<form id="designForm">
+<label for="track">酶工程赛道</label><select id="track"></select>
+<label for="customLabel">自定义赛道名称（选择自定义时填写）</label><input id="customLabel" placeholder="例如：黄酮合成 O-甲基转移酶">
+<label for="sequence">野生型蛋白质序列 / FASTA</label><textarea id="sequence" rows="9" maxlength="50000" placeholder=">enzyme_name\nMKK...（粘贴完整氨基酸序列）" spellcheck="false"></textarea>
+<small>支持多行 FASTA；最多 20,000 aa；仅接受 20 种标准氨基酸。插入/缺失暂不支持。</small>
+<label for="protected">保护位点（可选，1-based，逗号分隔）</label><input id="protected" placeholder="例如：45,102,188">
+<small>填入已知催化残基、金属配位残基、必需半胱氨酸或实验确认不可变位点。系统不会凭空猜测。</small>
+<div class="two">
+<div><label for="maxCandidates">单点候选上限</label><input id="maxCandidates" type="number" min="1" max="5000" value="2000"></div>
+<div><label for="seed">随机种子</label><input id="seed" type="number" value="42"></div>
+</div>
+<div class="checkrow"><label><input id="includeDouble" type="checkbox">同时生成双点组合突变</label></div>
+<div class="two">
+<div><label for="maxDouble">双点候选上限</label><input id="maxDouble" type="number" min="1" max="1000" value="300"></div>
+<div><label for="doubleSites">双点组合位点数上限</label><input id="doubleSites" type="number" min="2" max="100" value="20"></div>
+</div>
+<hr style="border:0;border-top:1px solid var(--line);margin:18px 0">
+<h3>02 · 预训练模型评分（可选）</h3>
+<div class="checkrow"><label><input id="useEsm" type="checkbox">启用真实 ESM-2 预训练权重评分</label></div>
+<label for="modelName">ESM-2 模型 ID 或本地权重目录</label><input id="modelName" value="facebook/esm2_t6_8M_UR50D">
+<div class="two">
+<div><label for="windowSize">局部窗口长度（aa）</label><input id="windowSize" type="number" min="128" max="1022" value="900"></div>
+<div><label for="overlap">Embedding 窗口重叠（aa）</label><input id="overlap" type="number" min="0" max="512" value="128"></div>
+</div>
+<div class="two">
+<div><label for="batchSize">推理 batch size</label><input id="batchSize" type="number" min="1" max="64" value="2"></div>
+<div class="checkrow" style="align-items:end"><label><input id="localOnly" type="checkbox">仅加载本地缓存/权重</label></div>
+</div>
+<div class="two">
+<div><label for="activityHead">实验活性目标头（有真实训练模型时选择）</label><select id="activityHead"><option value="">自动选择/不使用</option></select></div>
+<div><label for="esmWeight">ESM-2 排序权重</label><input id="esmWeight" type="number" min="0" max="10" step="0.1" value="1"></div>
+</div>
+<div><label for="activityWeight">实验活性排序权重（仅加载活性头时生效）</label><input id="activityWeight" type="number" min="0" max="10" step="0.1" value="1"></div>
+<small>轻量模型：8M；更强但更耗资源：35M / 150M / 650M。首次加载可能下载权重。长序列采用局部窗口，不会把 20,000 aa 一次塞入 Transformer。</small>
+<div class="actions"><button id="run" type="submit">生成候选 / 运行评分</button><button id="clear" type="button" class="secondary">清空</button></div>
+</form>
+<div id="status" class="status">正在检查模型环境…</div>
+</section>
+<section class="card">
+<h2>03 · 结果摘要</h2>
+<div id="summary" class="muted">提交序列后显示设计统计。</div>
+<div id="warnings"></div>
+<div class="note"><b>长序列处理策略</b><br>突变评分围绕每个突变位点截取不超过模型上下文限制的局部窗口；序列嵌入采用重叠窗口并对中心区域池化。远距离残基间的全局耦合不由该窗口评分完整建模。</div>
+<div class="note"><b>自动候选生成</b><br>每个未保护位置最多生成 19 种替换。超过上限时使用固定随机种子的蓄水池抽样，尽量覆盖全部序列位置；双点突变只在均匀抽取的有限位点集合中组合。</div>
+<div class="actions"><a id="download" class="hidden" href="#" style="color:var(--teal);font-weight:700">下载完整候选 CSV（含全长序列）</a></div>
+</section>
+<section class="card wide">
+<h2>04 · 候选排名（浏览器最多展示 250 条，CSV 导出完整结果）</h2>
+<div class="tablewrap"><table><thead><tr><th>排名</th><th>筛选阶段</th><th>ID</th><th>类型</th><th>氨基酸突变</th><th>ESM-2 ΔLL</th><th>每突变平均 ΔLL</th><th>活性预测 Δ</th><th>综合百分位分</th></tr></thead><tbody id="results"><tr><td colspan="9" class="muted">尚无结果</td></tr></tbody></table></div>
+</section>
+<section class="card wide">
+<h2>05 · 项目整体框架</h2>
+<div class="architecture">
+<div class="step"><b>输入层</b>多赛道配置<br>FASTA / WT 序列<br>实验注释与保护位点</div>
+<div class="step"><b>候选层</b>单点替换<br>受限双点组合<br>蓄水池抽样与去重</div>
+<div class="step"><b>表征层</b>冻结 ESM-2<br>局部 Masked Marginal<br>长序列窗口嵌入</div>
+<div class="step"><b>任务层</b>每赛道/测定独立回归头<br>真实标签监督训练<br>按同源组划分</div>
+<div class="step"><b>决策层</b>多目标百分位排序<br>随机基线与留出集验证<br>CSV 导出</div>
+</div>
+<p class="muted" style="margin-top:12px">当前 ZIP 内 V2 的 64 aa 合成数据 Transformer 会保留作为历史教学基线；V3 的 ESM-2 和实验活性头是独立模块，不能把 V2 合成指标当作真实酶活性成绩。</p>
+</section>
+</div>
+</main>
+<script>
+const $=id=>document.getElementById(id);let lastDesignId=null;
+function el(tag,text,cls){const n=document.createElement(tag);if(text!==undefined)n.textContent=text;if(cls)n.className=cls;return n;}
+async function init(){
+ try{const [tracks,status]=await Promise.all([fetch('/api/tracks').then(r=>r.json()),fetch('/api/status').then(r=>r.json())]);
+  $('track').replaceChildren(...tracks.map(t=>{const o=el('option',t.label);o.value=t.id;return o;}));
+  const heads=status.activity_heads||[];
+  function refreshActivityHeads(){
+   const matching=heads.filter(h=>h.track===$('track').value);
+   $('activityHead').replaceChildren(new Option('自动选择/不使用',''),...matching.map(h=>new Option(`${h.target_name} (${h.target_unit}) · ${h.model_name||'ESM-2'}`,h.file)));
+  }
+  refreshActivityHeads();
+  $('track').addEventListener('change',refreshActivityHeads);
+  $('activityHead').addEventListener('change',()=>{const head=heads.find(h=>h.file===$('activityHead').value);if(head){$('modelName').value=head.model_name||$('modelName').value;$('useEsm').checked=true;}});
+  $('status').textContent=`V3 已启动 · 序列上限 ${status.max_sequence_length.toLocaleString()} aa\nTransformers：${status.transformers_installed?'已安装':'未安装（仅候选生成可用）'}\n已登记实验活性头：${heads.length?heads.map(h=>h.file).join(', '):'暂无（不会输出活性预测）'}\n默认 ESM-2：${status.default_model}`;
+ }catch(e){$('status').textContent='环境状态读取失败：'+e.message;}
+}
+$('designForm').addEventListener('submit',async e=>{
+ e.preventDefault();$('run').disabled=true;$('status').className='status';$('status').textContent='正在生成候选…';$('results').replaceChildren();
+ const request={track:$('track').value,custom_track_label:$('customLabel').value,sequence:$('sequence').value,protected_positions:$('protected').value,max_candidates:Number($('maxCandidates').value),seed:Number($('seed').value),include_double:$('includeDouble').checked,max_double_candidates:Number($('maxDouble').value),double_site_limit:Number($('doubleSites').value),use_esm2:$('useEsm').checked,model_name:$('modelName').value,window_size:Number($('windowSize').value),overlap:Number($('overlap').value),batch_size:Number($('batchSize').value),local_files_only:$('localOnly').checked,activity_head:$('activityHead').value,esm_weight:Number($('esmWeight').value),activity_weight:Number($('activityWeight').value)};
+ try{const response=await fetch('/api/design',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(request)});const body=await response.json();if(!response.ok)throw Error(body.error||'请求失败');
+  lastDesignId=body.design_id;$('download').href='/api/export.csv?id='+encodeURIComponent(lastDesignId);$('download').classList.remove('hidden');
+  $('summary').replaceChildren();const metrics=[['WT 长度',body.sequence_length+' aa'],['候选总数',body.candidate_count.toLocaleString()],['ESM-2',body.esm2_enabled?'已评分':'未启用'],['活性精筛',body.activity_head_used?`${body.activity_refined_count} 条`:'未使用']];
+  $('summary').append(el('div','赛道：'+body.track.label+' · '+body.track.scope,'muted'));const grid=el('div',undefined,'metrics');for(const [label,value] of metrics){const card=el('div',undefined,'metric');card.append(el('small',label),el('b',value));grid.append(card);} $('summary').append(grid);
+  const detail=el('div',undefined,'muted');detail.textContent=`单点：理论 ${body.single.total_possible.toLocaleString()}，返回 ${body.single.returned.toLocaleString()}${body.single.truncated?'（已抽样截断）':''}`+(body.double?`；双点：候选 ${body.double.returned.toLocaleString()} / 理论 ${body.double.total_possible_with_selected_sites.toLocaleString()}`:'');$('summary').append(detail);
+  if(body.activity_target){const target=el('div',undefined,'good');target.textContent=`活性目标：${body.activity_target.target_name} (${body.activity_target.target_unit}) · ${body.activity_target.target_direction}`;$('summary').append(target);}
+  $('warnings').replaceChildren();const ul=el('ul',undefined,'warnings');for(const w of body.warnings)ul.append(el('li',w));$('warnings').append(ul);
+  $('results').replaceChildren();for(const row of body.results){const tr=el('tr');const stage=row.ranking_stage==='activity_refined'?'活性精筛':row.ranking_stage==='esm_screen_only'?'ESM-2 初筛':'仅生成';const values=[row.rank??'—',stage,row.candidate_id,row.candidate_type==='single'?'单点':'双点',row.mutations,row.esm2_delta_log_likelihood==null?'—':Number(row.esm2_delta_log_likelihood).toFixed(3),row.esm2_mean_delta_per_mutation==null?'—':Number(row.esm2_mean_delta_per_mutation).toFixed(3),row.activity_delta==null?'—':Number(row.activity_delta).toFixed(4),row.composite_rank_score==null?'—':Number(row.composite_rank_score).toFixed(3)];for(const value of values)tr.append(el('td',String(value)));$('results').append(tr);}
+  $('status').textContent=body.esm2_enabled?`完成：已使用 ${body.esm2_model}，窗口 ${body.esm2_window_residues} aa。评分是序列兼容性，不是酶活性。`:'候选生成完成；未启用 ESM-2，因此没有预测分数。勾选 ESM-2 并安装可选依赖后可评分。';
+ }catch(error){$('status').className='status error';$('status').textContent=error.message;$('summary').textContent='任务未完成。';}finally{$('run').disabled=false;}
+});
+$('clear').addEventListener('click',()=>{$('sequence').value='';$('protected').value='';$('results').replaceChildren();$('summary').textContent='提交序列后显示设计统计。';$('warnings').replaceChildren();$('download').classList.add('hidden');$('status').textContent='已清空输入。';lastDesignId=null;});
+init();
+</script>
+</body>
+</html>
